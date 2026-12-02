@@ -23,7 +23,7 @@ Original prompts are recorded in [prompts.json](prompts.json).
 | `intro_1.png` | Built-in image generation with `title_bg.png` as references | Pillow center-cropped to the target aspect ratio, resized with Lanczos to 1600×900, and saved a fresh RGB PNG without metadata. |
 | `intro_2.png` | Built-in image generation with `title_bg.png` as references | Pillow center-cropped to the target aspect ratio, resized with Lanczos to 1600×900, and saved a fresh RGB PNG without metadata. |
 | `intro_3.png` | Built-in image generation with `hero_wedge.png`, `hero_mabel.png`, `hero_doodle.png`, `hero_crumbs.png` as references | Pillow center-cropped to the target aspect ratio, resized with Lanczos to 1600×900, and saved a fresh RGB PNG without metadata. |
-| `intro_4.png` | Built-in image generation with `hero_wedge.png`, `hero_mabel.png`, `hero_doodle.png`, `hero_crumbs.png`, `mentor_blorp.png` as references | Pillow center-cropped to the target aspect ratio, resized with Lanczos to 1600×900, and saved a fresh RGB PNG without metadata. |
+| `intro_4.png` | Built-in image generation with `hero_wedge.png`, `hero_mabel.png`, `hero_doodle.png`, `hero_crumbs.png`, `mentor_blorp.png` as references | Pillow center-cropped to the target aspect ratio, resized with Lanczos to 1600×900, and saved a fresh RGB PNG without metadata. Later re-encoded losslessly with Pillow (zlib level 7); the pixels are unchanged. |
 | `ending.png` | Built-in image generation with `hero_wedge.png`, `hero_mabel.png`, `hero_doodle.png`, `hero_crumbs.png`, `boss_doomball.png` as references | Pillow center-cropped to the target aspect ratio, resized with Lanczos to 1600×900, and saved a fresh RGB PNG without metadata. |
 
 **License note** — Original work made for this project.
