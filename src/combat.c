@@ -760,6 +760,7 @@ static void physics(sg_game *g, int i)
         a->x = sg_clampf(a->x, g->cam_x + 12.0f, g->cam_x + (float)SG_CAM_W - 12.0f);
     } else if (a->state != SG_ST_ENTER) {
         float margin = g->locked ? 14.0f : -60.0f;
+        if (g->locked && sg_enemy_info(a->kind)->boss) { float bw = sg_actor_width(a) + 6.0f; if (bw > margin) margin = bw; }   /* keep big bodies whole */
         /* once inside the arena, stay inside (test the pre-move position so outward motion is caught) */
         if (px >= g->cam_x + margin && px <= g->cam_x + (float)SG_CAM_W - margin) {
             a->x = sg_clampf(a->x, g->cam_x + margin, g->cam_x + (float)SG_CAM_W - margin);

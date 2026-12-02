@@ -1313,7 +1313,7 @@ void sg_draw_puppet(sr_canvas *c, const sg_view *v, float x, float y, float scal
     t.f = p->face < 0 ? -1.0f : 1.0f;
     t.cr = 1.0f;
     t.alpha = 1.0f;
-    t.white = p->flash ? 0.75f : 0.0f;
+    t.white = p->flash ? (p->kind >= SG_K_CHAD ? 0.4f : 0.75f) : 0.0f;   /* big bodies: a tint, not a blank */
     g_ol = t.u * 1.15f;
     if (g_ol < 1.0f) g_ol = 1.0f;
 
