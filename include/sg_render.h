@@ -50,6 +50,8 @@ struct sg_renderer {
     const struct sg_art *art;
     sg_cache_slot cache[SG_CACHE_SLOTS];
     unsigned frame;
+    float shake_scale;        /* screen shake setting, 0..1 */
+    float flash_scale;        /* full-screen flash setting, 0..1 */
 };
 
 typedef struct sg_view {

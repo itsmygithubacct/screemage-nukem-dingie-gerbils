@@ -9,7 +9,7 @@
  *
  * Space: x runs along the stage (world units), y is depth into the floor
  * (0 = back edge, SG_DEPTH = front edge) and z is height above the floor.
- * The camera shows SG_CAM_W units of x; world screen y = SG_FLOOR_Y + y - z.
+ * The camera shows SG_CAM_W units of x; world screen y = SG_FLOOR_Y + y * SG_DEPTH_SQUASH - z.
  */
 
 #include <stdbool.h>
@@ -19,10 +19,11 @@
 #define SG_DT (1.0f / (float)SG_TICK_HZ)
 #define SG_VIEW_W 480          /* logical screen (menus, HUD) */
 #define SG_VIEW_H 270
-#define SG_CAM_W 384           /* world units the camera shows */
-#define SG_CAM_H 216
-#define SG_WORLD_ZOOM 1.25f    /* SG_VIEW_W / SG_CAM_W */
-#define SG_FLOOR_Y 122.0f
+#define SG_CAM_W 320           /* world units the camera shows */
+#define SG_CAM_H 180
+#define SG_WORLD_ZOOM 1.5f     /* SG_VIEW_W / SG_CAM_W */
+#define SG_FLOOR_Y 104.0f      /* world screen y of the back edge of the floor */
+#define SG_DEPTH_SQUASH 0.8f   /* depth units drawn per screen unit */
 #define SG_DEPTH 84.0f
 
 #define SG_MAX_PLAYERS 2
@@ -555,6 +556,8 @@ void sg_game_init(sg_game *g, const sg_game_options *options);
 /* Starts stage n (keeps players, scores and lives). */
 void sg_game_start_stage(sg_game *g, unsigned stage);
 void sg_game_tick(sg_game *g, const sg_pad pads[SG_MAX_PLAYERS]);
+/* Jumps a story stage straight to its boss (scenes and tests). */
+void sg_game_skip_to_boss(sg_game *g);
 /* Continue for player p after the countdown (true if allowed). */
 bool sg_game_continue(sg_game *g, unsigned p);
 bool sg_game_pop_cue(sg_game *g, sg_cue_event *out);

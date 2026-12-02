@@ -134,6 +134,9 @@ typedef struct sg_app {
 
     /* inputs */
     bool held[SG_ACT_COUNT];
+    bool tapped[SG_ACT_COUNT];      /* pressed since the last tick */
+    bool retrigger[SG_ACT_COUNT];   /* pressed again while still delivered */
+    bool delivered[SG_ACT_COUNT];   /* value the game saw last tick */
     int pointer_x, pointer_y;
     bool pointer_valid;
     sg_hit_rect hits[SG_MENU_MAX];
@@ -146,6 +149,23 @@ typedef struct sg_app {
     int initials_player;
     bool initials_pending[SG_MAX_PLAYERS];
     int last_rank;
+
+    /* flow */
+    bool booting;             /* first intro after launch leads to the title */
+    uint8_t last_phase;       /* game phase seen on the previous tick */
+    int card_stage;
+    int stagesel;
+    int scores_tab;
+    int confirm_row;
+    int pause_row;
+    int options_row;
+    int demo_t;
+    int ending_t;
+    bool game_paused_by_focus;
+
+    /* ui sounds for the audio front end */
+    uint8_t ui_cues[16];
+    unsigned ui_cue_head, ui_cue_count;
 
     uint32_t seed;
     double time;
@@ -167,6 +187,14 @@ bool sg_app_should_quit(const sg_app *app);
 bool sg_app_split_keys(const sg_app *app);
 /* Whether the current screen takes menu input rather than player controls. */
 bool sg_app_in_menu(const sg_app *app);
+/* Next menu sound (an sg_cue), false when none. */
+bool sg_app_pop_cue(sg_app *app, unsigned *cue);
+/* Length of the cartoon intro in ticks (ui.c). */
+int sg_intro_ticks(void);
+/* Song the current screen wants (sg_song). */
+unsigned sg_app_song(const sg_app *app);
+/* Pauses a running game (focus loss). */
+void sg_app_pause(sg_app *app);
 /* Starts a game immediately (tests, scenes). */
 void sg_app_start(sg_app *app, unsigned mode, unsigned players, unsigned hero1, unsigned hero2, unsigned stage);
 /* Goes to a screen (tests, scenes). */

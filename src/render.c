@@ -82,6 +82,8 @@ void sg_renderer_init(struct sg_renderer *r, const struct sg_art *art)
 {
     memset(r, 0, sizeof(*r));
     r->art = art;
+    r->shake_scale = 1.0f;
+    r->flash_scale = 1.0f;
 }
 
 void sg_renderer_free(struct sg_renderer *r)
@@ -227,7 +229,7 @@ bool sg_draw_art(struct sg_renderer *r, sr_canvas *c, const sg_view *v, unsigned
 
 int sg_text_scale(const sg_view *v, float size)
 {
-    int s = (int)(size * v->k / 16.0f + 0.5f);
+    int s = (int)(size * v->k / 16.0f + 0.62f);
     return s < 1 ? 1 : s;
 }
 
@@ -489,7 +491,7 @@ static void draw_floor(sr_canvas *c, const sg_view *v, unsigned stage, float cam
             float lock = st->segments[3].lock_x;
             int k;
             for (k = 0; k < 3; ++k) {
-                float vx = lock + 110.0f + 130.0f * (float)k - cam, vy = SG_FLOOR_Y + SG_DEPTH * (0.3f + 0.2f * (float)k);
+                float vx = lock + 60.0f + 100.0f * (float)k - cam, vy = SG_FLOOR_Y + SG_DEPTH * SG_DEPTH_SQUASH * (0.3f + 0.2f * (float)k);
                 if (vx < -40.0f || vx > (float)SG_CAM_W + 40.0f) continue;
                 sr_fill_ellipse(c, PX(v, vx), PY(v, vy), 16.0f * v->k, 5.0f * v->k, 0x1a1c22u, 1.0f);
                 for (i = -2; i <= 2; ++i) sg_line(c, v, vx + (float)i * 5.0f, vy - 3.5f, vx + (float)i * 5.0f, vy + 3.5f, 1.0f, 0x6a7480u, 1.0f);
@@ -583,7 +585,7 @@ static void draw_elevator_shaft(sr_canvas *c, const sg_view *v, float elevator_y
         sg_rect(c, v, 0, y, (float)SG_CAM_W, 3.0f, 0x3e2e56u, 1.0f);
         sg_rect(c, v, 30.0f, y + 12.0f, 20.0f, 30.0f, 0x2e2240u, 1.0f);
         sg_rect(c, v, (float)SG_CAM_W - 50.0f, y + 12.0f, 20.0f, 30.0f, 0x2e2240u, 1.0f);
-        sg_circle(c, v, 240.0f, y + 30.0f, 3.0f, 0x7cff3au, 0.4f + 0.3f * (float)sin(time * 4.0 + y));
+        sg_circle(c, v, (float)SG_CAM_W * 0.5f, y + 30.0f, 3.0f, 0x7cff3au, 0.4f + 0.3f * (float)sin(time * 4.0 + y));
     }
     sg_rect(c, v, 70.0f, 0, 6.0f, SG_FLOOR_Y, 0x8a6420u, 1.0f);
     sg_rect(c, v, (float)SG_CAM_W - 76.0f, 0, 6.0f, SG_FLOOR_Y, 0x8a6420u, 1.0f);
@@ -614,7 +616,7 @@ static void backdrop_world(struct sg_renderer *r, sr_canvas *c, const sg_view *v
                            double time, float elevator_y)
 {
     unsigned id = SG_ART_BACKDROP0 + stage % 4u;
-    float h = 150.0f, top = -6.0f;
+    float h = 124.0f, top = -6.0f;
     sr_canvas_set_clip(c, (int)PX(v, 0), (int)PY(v, 0), (int)((float)SG_CAM_W * v->k) + 1, (int)((float)SG_CAM_H * v->k) + 1);
     if (elevator_y > 0.0f) {
         draw_elevator_shaft(c, v, elevator_y, time);
@@ -640,7 +642,7 @@ static void backdrop_world(struct sg_renderer *r, sr_canvas *c, const sg_view *v
 /* ---- world objects ------------------------------------------------------------------------------ */
 
 static float sx_of(const sg_game *g, float x) { return x - g->cam_x; }
-static float sy_of(float depth, float z) { return SG_FLOOR_Y + depth - z; }
+static float sy_of(float depth, float z) { return SG_FLOOR_Y + depth * SG_DEPTH_SQUASH - z; }
 
 static void shadow(sr_canvas *c, const sg_view *v, float x, float depth, float z, float w)
 {
@@ -804,10 +806,12 @@ static void draw_shot(sr_canvas *c, const sg_view *v, const sg_game *g, const sg
     case SG_SHOT_RING: {
         float pulse = 1.0f + 0.15f * sinf((float)s->t * 0.8f);
         shadow(c, v, x, s->y, 0, 10.0f);
-        sr_ring(c, PX(v, x), PY(v, gy - 18.0f), 6.0f * pulse * v->k, 2.0f * v->k, INK, 1.0f);
-        sr_fill_ellipse(c, PX(v, x), PY(v, gy - 18.0f), 7.0f * v->k, 20.0f * pulse * v->k, 0xb07aff, 0.35f);
-        sr_ring(c, PX(v, x), PY(v, gy - 18.0f), 5.0f * pulse * v->k, 1.4f * v->k, 0xe8d8ffu, 1.0f);
-        sg_text_bold(c, v, x - 3.0f, gy - 44.0f, "*", 9.0f, 0xffe85eu, 1, 1.0f);
+        sr_fill_ellipse(c, PX(v, x), PY(v, gy - 18.0f), 8.0f * v->k, 13.0f * pulse * v->k, 0xb07aff, 0.35f);
+        sr_ring(c, PX(v, x), PY(v, gy - 18.0f), 7.0f * pulse * v->k, 2.2f * v->k, INK, 1.0f);
+        sr_ring(c, PX(v, x), PY(v, gy - 18.0f), 6.0f * pulse * v->k, 1.4f * v->k, 0xe8d8ffu, 1.0f);
+        sg_circle(c, v, x - 2.0f, gy - 38.0f, 2.6f, INK, 1.0f);
+        sg_circle(c, v, x - 2.0f, gy - 38.0f, 1.8f, 0xffe85eu, 1.0f);
+        sg_line(c, v, x + 0.4f, gy - 38.0f, x + 0.4f, gy - 46.0f, 1.2f, 0xffe85eu, 1.0f);
         break;
     }
     case SG_SHOT_DEBRIS:
@@ -1023,9 +1027,9 @@ void sg_draw_world(struct sg_renderer *r, sr_canvas *c, const sg_view *v0, const
     drawable d[SG_MAX_ACTORS + SG_MAX_PROPS + SG_MAX_ITEMS + SG_MAX_SHOTS];
     int n = 0, i;
     world_view(&vv, v0);
-    if (g->shake > 0.3f) {
-        vv.shake_x = sinf((float)g->tick * 2.7f) * g->shake * vv.k * 0.6f;
-        vv.shake_y = cosf((float)g->tick * 3.3f) * g->shake * vv.k * 0.5f;
+    if (g->shake * r->shake_scale > 0.3f) {
+        vv.shake_x = sinf((float)g->tick * 2.7f) * g->shake * r->shake_scale * vv.k * 0.6f;
+        vv.shake_y = cosf((float)g->tick * 3.3f) * g->shake * r->shake_scale * vv.k * 0.5f;
     }
     r->frame++;
     backdrop_world(r, c, v, g->stage, g->cam_x, time, g->elevator > 0 && g->locked ? g->elevator_y + 1.0f : 0.0f);
@@ -1066,7 +1070,7 @@ void sg_draw_world(struct sg_renderer *r, sr_canvas *c, const sg_view *v0, const
     }
     for (i = 0; i < SG_MAX_FX; ++i)
         if (g->fx[i].used) draw_fx(c, v, g, &g->fx[i]);
-    if (g->flash > 0.0f) sg_rect(c, v0, 0, 0, (float)SG_VIEW_W, (float)SG_VIEW_H, g->flash_color, g->flash * 0.6f);
+    if (g->flash > 0.0f) sg_rect(c, v0, 0, 0, (float)SG_VIEW_W, (float)SG_VIEW_H, g->flash_color, g->flash * 0.6f * r->flash_scale);
     sr_canvas_reset_clip(c);
 }
 
@@ -1149,6 +1153,7 @@ static void banners(sr_canvas *c, const sg_view *v, const sg_game *g, double tim
         const sg_banner *b = &g->banners[i];
         float in, out, a, slide;
         if (b->life == 0) continue;
+        if (b->style == 3 && g->phase == SG_PHASE_CLEAR) continue;   /* the tally panel says it */
         in = b->t < 12 ? (float)b->t / 12.0f : 1.0f;
         out = b->t > b->life - 15 ? (float)(b->life - b->t) / 15.0f : 1.0f;
         a = in < out ? in : out;
@@ -1174,10 +1179,42 @@ static void banners(sr_canvas *c, const sg_view *v, const sg_game *g, double tim
             if (b->bottom[0]) sg_text_bold(c, v, 240.0f, 100.0f, b->bottom, 9.0f, 0xffffffu, 1, a);
             break;
         default:
-            sg_text_bold(c, v, 240.0f, 60.0f, b->top, 16.0f, 0xffd23fu, 1, a);
-            if (b->bottom[0]) sg_text_bold(c, v, 240.0f, 84.0f, b->bottom, 8.0f, 0xffffffu, 1, a);
+            sg_text_bold(c, v, 240.0f, 34.0f, b->top, 12.0f, 0xffd23fu, 1, a);
+            if (b->bottom[0]) sg_text_bold(c, v, 240.0f, 52.0f, b->bottom, 8.0f, 0xffffffu, 1, a);
             break;
         }
+    }
+}
+
+static void clear_panel(struct sg_renderer *r, sr_canvas *c, const sg_view *v, const sg_game *g, double time)
+{
+    float in = g->phase_t < 24 ? (float)g->phase_t / 24.0f : 1.0f, out = g->phase_t > 300 ? (float)(330 - g->phase_t) / 30.0f : 1.0f;
+    float a = in < out ? in : out, slide = (1.0f - in) * 260.0f;
+    bool last = g->mode == SG_MODE_STORY && g->stage + 1u >= sg_stage_count();
+    unsigned p, n = 0;
+    char buf[64];
+    if (a <= 0.0f) return;
+    sg_rect(c, v, 0, 0, (float)SG_VIEW_W, (float)SG_VIEW_H, INK, 0.35f * a);
+    sg_starburst(c, v, 240.0f, 84.0f, 70.0f, 120.0f, 18, (float)time * 0.2f, sg_stage_accent(g->stage), 0, 0.18f * a);
+    sg_text_logo(c, v, 240.0f - slide, 52.0f, last ? "FLUFFINGTON IS TOAST!" : "STAGE CLEAR!", last ? 24.0f : 32.0f, 0xfff36au,
+                 0xff8a2au, time, 2.0f);
+    for (p = 0; p < SG_MAX_PLAYERS; ++p) n += g->players[p].joined ? 1u : 0u;
+    for (p = 0; p < SG_MAX_PLAYERS; ++p) {
+        const sg_player *pl = &g->players[p];
+        const sg_hero_def *h = sg_hero_info(pl->hero);
+        float x = n > 1 ? 34.0f + (float)p * 214.0f : 140.0f, y = 112.0f;
+        float pa = g->phase_t > 30 + (int)p * 15 ? a : 0.0f;
+        if (!pl->joined || pa <= 0.0f) continue;
+        sg_panel(c, v, x, y, 198.0f, 78.0f, 0x231636u, h->color, 0.95f * pa);
+        sg_rect(c, v, x + 4.0f, y + 4.0f, 56.0f, 70.0f, h->color_dark, pa);
+        sg_draw_art(r, c, v, SG_ART_HERO0 + pl->hero, x + 4.0f, y + 4.0f, 56.0f, 70.0f, pa, true, false);
+        sg_text_bold(c, v, x + 66.0f, y + 5.0f, h->name, 10.0f, h->color, 0, pa);
+        snprintf(buf, sizeof(buf), "SCORE %u", pl->score);
+        sg_text(c, v, x + 66.0f, y + 22.0f, buf, 8.0f, 0xfff4d0u, 0, pa);
+        snprintf(buf, sizeof(buf), "KOS %u   BEST COMBO %d", pl->kos, pl->best_combo);
+        sg_text(c, v, x + 66.0f, y + 36.0f, buf, 7.5f, 0xc8b8e0u, 0, pa);
+        sg_text(c, v, x + 66.0f, y + 50.0f, "STAGE BONUS +3000", 7.5f, 0x7cff3au, 0, pa);
+        sg_text(c, v, x + 66.0f, y + 62.0f, "HEALTH BONUS: 50/HP", 7.5f, 0x7cff3au, 0, pa);
     }
 }
 
@@ -1215,6 +1252,7 @@ void sg_draw_hud(struct sg_renderer *r, sr_canvas *c, const sg_view *v, const sg
         sg_text_bold(c, v, bx - 8.0f, 84.0f, "GO", 14.0f, 0x7cff3au, 1, 1.0f);
     }
     banners(c, v, g, time);
+    if (g->phase == SG_PHASE_CLEAR) clear_panel(r, c, v, g, time);
     if (g->phase == SG_PHASE_CONTINUE) {
         int secs = 9 - g->phase_t / 60 + 1;
         if (secs < 0) secs = 0;

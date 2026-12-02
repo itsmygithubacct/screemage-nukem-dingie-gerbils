@@ -666,6 +666,32 @@ static void lock_boss(sg_game *g)
     sg_game_cue(g, SG_CUE_BOSS_INTRO, 1.0f, g->cam_x + (float)SG_CAM_W * 0.5f);
 }
 
+void sg_game_skip_to_boss(sg_game *g)
+{
+    const sg_stage_def *st = sg_stage_info(g->stage);
+    float max_cam = g->stage_len - (float)SG_CAM_W;
+    int i;
+    if (g->mode != SG_MODE_STORY || g->boss_spawned) return;
+    sg_kill_all_enemies(g);
+    for (i = 0; i < SG_MAX_ACTORS; ++i) {
+        sg_actor *a = &g->actors[i];
+        if (a->used && a->team != 0) a->used = false;
+    }
+    g->segment = st->segment_count;
+    g->cam_x = max_cam;
+    g->locked = false;
+    g->elevator = 0;
+    g->spawn_queue = 0;
+    for (i = 0; i < SG_MAX_ACTORS; ++i) {
+        sg_actor *a = &g->actors[i];
+        if (a->used && a->team == 0) a->x = max_cam + 90.0f + (float)a->player * 40.0f;
+    }
+    for (i = 0; i < SG_MAX_SHOTS; ++i) g->shots[i].used = false;
+    g->phase = SG_PHASE_PLAY;
+    g->phase_t = 0;
+    lock_boss(g);
+}
+
 static void story_update(sg_game *g)
 {
     const sg_stage_def *st = sg_stage_info(g->stage);
@@ -789,7 +815,7 @@ void sg_update_hazards(sg_game *g)
         /* vents sit at fixed spots on the floor of this segment */
         float lock = st->segments[g->segment].lock_x;
         unsigned v = sg_rand(g) % 3u;
-        s = sg_spawn_shot(g, SG_SHOT_STEAM, 2, -1, lock + 110.0f + 130.0f * (float)v, SG_DEPTH * (0.3f + 0.2f * (float)v), 0,
+        s = sg_spawn_shot(g, SG_SHOT_STEAM, 2, -1, lock + 60.0f + 100.0f * (float)v, SG_DEPTH * (0.3f + 0.2f * (float)v), 0,
                           0, 0, 0);
         (void)s;
         g->hazard_t = 120 + (int)(sg_rand(g) % 60u);
@@ -916,6 +942,8 @@ static void update_fx(sg_game *g)
     }
 }
 
+static bool everyone_out(const sg_game *g);
+
 static void update_players(sg_game *g, const sg_pad pads[SG_MAX_PLAYERS])
 {
     unsigned p;
@@ -943,7 +971,9 @@ static void update_players(sg_game *g, const sg_pad pads[SG_MAX_PLAYERS])
         }
         if (pl->respawn > 0 && g->phase == SG_PHASE_PLAY && --pl->respawn == 0 && !pl->out) respawn_hero(g, p);
         /* a player who is out can buy back in while a partner keeps fighting */
-        if (pl->out && g->phase == SG_PHASE_PLAY && pl->pad.attack && !pl->prev.attack) (void)sg_game_continue(g, p);
+        /* drop back in while a partner is still fighting; alone, the countdown handles it */
+        if (pl->out && g->phase == SG_PHASE_PLAY && pl->pad.attack && !pl->prev.attack && !everyone_out(g))
+            (void)sg_game_continue(g, p);
     }
 }
 

@@ -734,6 +734,7 @@ static void physics(sg_game *g, int i)
     sg_actor *a = &g->actors[i];
     const sg_stage_def *st = sg_stage_info(g->stage);
     bool was_air = a->z > 0.0f;
+    float px;
     bool flying = sg_is_flier(a) && a->hp > 0 &&
                   (a->state == SG_ST_IDLE || a->state == SG_ST_WALK || a->state == SG_ST_ATTACK ||
                    a->state == SG_ST_ENTER || a->state == SG_ST_HURT);
@@ -748,6 +749,7 @@ static void physics(sg_game *g, int i)
         a->z += a->vz * SG_DT;
         if (a->z < 0.0f) a->z = 0.0f;
     }
+    px = a->x;
     a->x += a->vx * SG_DT;
     a->y += a->vy * SG_DT;
     if (st->conveyor_speed != 0.0f && a->z <= 0.0f && a->x > st->conveyor_x0 && a->x < st->conveyor_x1 &&
@@ -758,7 +760,8 @@ static void physics(sg_game *g, int i)
         a->x = sg_clampf(a->x, g->cam_x + 12.0f, g->cam_x + (float)SG_CAM_W - 12.0f);
     } else if (a->state != SG_ST_ENTER) {
         float margin = g->locked ? 14.0f : -60.0f;
-        if (a->x > g->cam_x + margin + 10.0f && a->x < g->cam_x + (float)SG_CAM_W - margin - 10.0f) {
+        /* once inside the arena, stay inside (test the pre-move position so outward motion is caught) */
+        if (px >= g->cam_x + margin && px <= g->cam_x + (float)SG_CAM_W - margin) {
             a->x = sg_clampf(a->x, g->cam_x + margin, g->cam_x + (float)SG_CAM_W - margin);
         } else if (a->state == SG_ST_THROWN || a->state == SG_ST_LAUNCH) {
             /* bodies bounce off the screen edge while a wave is locked */
@@ -994,10 +997,10 @@ static void shot_dims(sg_shot *s)
     case SG_SHOT_WAVE: s->w = 12; s->h = 18; s->dy = 13; s->life = 36; s->knock = SG_KNOCK_DOWN; s->damage = 11; break;
     case SG_SHOT_SHAKE: s->w = 8; s->h = 10; s->dy = 9; s->life = 200; s->knock = SG_KNOCK_STAGGER; s->damage = 9; break;
     case SG_SHOT_PUDDLE: s->w = 26; s->h = 2; s->dy = 9; s->life = 330; s->knock = SG_KNOCK_STAGGER; s->damage = 0; break;
-    case SG_SHOT_RING: s->w = 12; s->h = 40; s->dy = 9; s->life = 200; s->knock = SG_KNOCK_DOWN; s->damage = 11; break;
+    case SG_SHOT_RING: s->w = 10; s->h = 22; s->dy = 8; s->life = 150; s->knock = SG_KNOCK_DOWN; s->damage = 11; break;
     case SG_SHOT_DEBRIS: s->w = 8; s->h = 10; s->dy = 9; s->life = 200; s->knock = SG_KNOCK_STAGGER; s->damage = 9; break;
     case SG_SHOT_BOMB: s->w = 8; s->h = 10; s->dy = 9; s->life = 400; s->knock = SG_KNOCK_DOWN; s->damage = 0; break;
-    case SG_SHOT_BLAST: s->w = 30; s->h = 40; s->dy = 18; s->life = 14; s->knock = SG_KNOCK_DOWN; s->damage = 13; break;
+    case SG_SHOT_BLAST: s->w = 24; s->h = 40; s->dy = 14; s->life = 14; s->knock = SG_KNOCK_DOWN; s->damage = 10; break;
     case SG_SHOT_LASER: s->w = 9; s->h = 80; s->dy = 9; s->life = 70; s->knock = SG_KNOCK_STAGGER; s->damage = 4; break;
     case SG_SHOT_CART: s->w = 20; s->h = 34; s->dy = 11; s->life = 400; s->knock = SG_KNOCK_DOWN; s->damage = 12; break;
     case SG_SHOT_BARREL: s->w = 14; s->h = 26; s->dy = 11; s->life = 500; s->knock = SG_KNOCK_DOWN; s->damage = 12; break;

@@ -2,6 +2,8 @@
  * attract demo and the selftest. */
 #include "sg_internal.h"
 
+#include <math.h>
+
 #include <string.h>
 
 /* ---- shared helpers ------------------------------------------------------- */
@@ -227,6 +229,12 @@ void sg_ai_boss(sg_game *g, int i)
         a->vx = a->vy = 0.0f;
         return;
     }
+    if (a->dizzy > 0) {
+        /* seeing stars: the punish window */
+        a->vx *= 0.8f;
+        a->vy *= 0.8f;
+        return;
+    }
     t = pick_target(g, a);
     if (t < 0) {
         a->vx = a->vy = 0.0f;
@@ -249,8 +257,13 @@ void sg_ai_boss(sg_game *g, int i)
         /* reposition between attacks */
         switch (a->kind) {
         case SG_K_SCRATCHMO: {
-            float edge = a->pattern & 1 ? g->cam_x + 70.0f : g->cam_x + (float)SG_CAM_W - 70.0f;
-            steer(a, edge, h->y, speed, true);
+            /* every third breather he scoots to the far edge to spin records; otherwise he grooves nearby */
+            if (a->pattern % 3 == 0) {
+                float edge = a->x > h->x ? g->cam_x + (float)SG_CAM_W - 60.0f : g->cam_x + 60.0f;
+                steer(a, edge, h->y, speed * 0.75f, true);
+            } else {
+                steer(a, h->x + (a->x < h->x ? -70.0f : 70.0f), h->y + 14.0f * sinf((float)a->t * 0.05f), speed * 0.5f, false);
+            }
             break;
         }
         case SG_K_DOOMBALL:
@@ -292,7 +305,7 @@ void sg_ai_boss(sg_game *g, int i)
         } else {
             sg_actor_start_move(g, a, SG_MV_B_SPIN_DASH);
         }
-        a->cooldown = (int)((angry ? 45.0f : 70.0f) / aggr);
+        a->cooldown = (int)((angry ? 60.0f : 90.0f) / aggr);
         break;
     case SG_K_VACUUBOT:
         if (a->pattern % 4 == 0 && a->pattern > 0) {
@@ -320,7 +333,7 @@ void sg_ai_boss(sg_game *g, int i)
             a->goal_x = h->x;
             a->goal_y = h->y;
         }
-        a->cooldown = (int)((angry ? 40.0f : 65.0f) / aggr);
+        a->cooldown = (int)((angry ? 55.0f : 80.0f) / aggr);
         break;
     case SG_K_FLUFFINGTON:
         if (a->pattern % 5 == 4 && sg_enemies_alive(g) < 3u) {
@@ -388,14 +401,20 @@ void sg_boss_move_event(sg_game *g, int i)
             if (s >= 0) g->shots[s].damage = (uint8_t)(9.0f * sg_diff_damage(g));
         }
         break;
+    case SG_MV_B_SPIN_DASH:
+        if (at == m.active) {
+            a->dizzy = 60;   /* spun himself silly */
+            sg_fx_bubble(g, a->x, a->y, 70.0f, 15, 0xffe85eu);
+        }
+        break;
     case SG_MV_B_WAVES:
-        if (at >= 0 && at < m.active && at % 14 == 0) {
-            int skip = (int)(sg_rand(g) % 4u);
-            for (k = 0; k < 4; ++k) {
-                if (k == skip) continue;
-                s = sg_spawn_shot(g, SG_SHOT_RING, 1, i, a->x + f * 20.0f, 10.0f + (float)k * 21.0f, 10.0f, f * 190.0f,
+        if (at >= 0 && at < m.active && at % 20 == 0) {
+            /* two lanes of four, alternating, so there is always a gap to step into */
+            int odd = (a->pattern + at / 20) & 1;
+            for (k = odd; k < 4; k += 2) {
+                s = sg_spawn_shot(g, SG_SHOT_RING, 1, i, a->x + f * 20.0f, 10.0f + (float)k * 21.0f, 10.0f, f * 165.0f,
                                   0, 0);
-                if (s >= 0) g->shots[s].damage = (uint8_t)(10.0f * sg_diff_damage(g));
+                if (s >= 0) g->shots[s].damage = (uint8_t)(8.0f * sg_diff_damage(g));
             }
             sg_game_cue(g, SG_CUE_SCRATCH, 0.9f, a->x);
         }
@@ -455,12 +474,12 @@ void sg_boss_move_event(sg_game *g, int i)
                 a->t = m.startup + m.active;   /* crash into the wall: recovery */
                 g->shake += g->reduced_motion ? 2.0f : 8.0f;
                 sg_game_cue(g, SG_CUE_SLAM, 1.0f, a->x);
-                a->dizzy = 50;
+                a->dizzy = 80;
             }
         }
         break;
     case SG_MV_B_BOMBS:
-        if (at >= 0 && at < m.active && at % (a->kind == SG_K_FLUFFINGTON ? 20 : 12) == 0) {
+        if (at >= 0 && at < m.active && at % (a->kind == SG_K_FLUFFINGTON ? 20 : 16) == 0) {
             int t = sg_nearest_hero(g, a->x, a->y, NULL);
             float tx = t >= 0 ? g->actors[t].x : a->x, ty = t >= 0 ? g->actors[t].y : a->y;
             tx += (sg_randf(g) - 0.5f) * 90.0f;
@@ -565,6 +584,10 @@ static bool danger_in_lane(const sg_game *g, const sg_actor *me, float *away)
         }
         if (sg_absf(s->y - me->y) > s->dy + 10.0f) continue;
         ahead = (me->x - s->x) * sg_signf(s->vx);
+        if (s->kind == SG_SHOT_RING && ahead > 0.0f && ahead < 46.0f) {
+            *away = 0.0f;   /* low rings: hop over */
+            return true;
+        }
         if (ahead > -10.0f && ahead < 260.0f) {
             *away = me->y > SG_DEPTH * 0.5f ? -1.0f : 1.0f;
             return true;
@@ -576,7 +599,12 @@ static bool danger_in_lane(const sg_game *g, const sg_actor *me, float *away)
         if (!a->used || a->team != 1 || a->state != SG_ST_ATTACK) continue;
         if (!sg_enemy_info(a->kind)->boss && a->move != SG_MV_E_CHARGE) continue;
         m = sg_move_info(a, a->move);
-        if (a->t > m.startup + 4) continue;
+        if (a->move == SG_MV_B_ROLL || a->move == SG_MV_E_CHARGE) {
+            /* rolling and dashing attackers: stay out of their lane until they stop */
+            if (a->t > m.startup + m.active) continue;
+        } else if (a->t > m.startup + 4) {
+            continue;
+        }
         if (sg_absf(a->y - me->y) < 26.0f && sg_absf(a->x - me->x) < 260.0f) {
             *away = me->y > a->y ? 1.0f : -1.0f;
             if (me->y > SG_DEPTH - 14.0f) *away = -1.0f;
@@ -647,6 +675,13 @@ void sg_bot_pad(sg_bot *b, const sg_game *g, unsigned player, sg_pad *pad)
         }
     }
     if (danger_in_lane(g, me, &away) && bot_randf(b) < 0.55f + 0.45f * b->skill) {
+        if (away == 0.0f) {
+            pad->jump = me->z <= 0.0f;
+            b->last = *pad;
+            b->last.jump = false;
+            b->think = 10;
+            return;
+        }
         pad->down = away > 0.0f;
         pad->up = away < 0.0f;
         b->last = *pad;
