@@ -63,8 +63,10 @@ battle station, wants every cheese puff in town. Only the gerbils can stop him.
 
 ## Build and run
 
+Play in [Kilix](https://github.com/itsmygithubacct/kilix) or another terminal with Kitty graphics support.
+
 ```sh
-git clone --recursive <repository-url> screemage-nukem-dingie-gerbils
+git clone --recursive https://github.com/itsmygithubacct/screemage-nukem-dingie-gerbils.git
 cd screemage-nukem-dingie-gerbils
 make
 ./bin/screemage-nukem-dingie-gerbils
