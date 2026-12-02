@@ -1,0 +1,80 @@
+.TH SCREEMAGE-NUKEM-DINGIE-GERBILS 6 "December 2026" "Screemage Nukem Dingie Gerbils 1.0.0" "Games Manual"
+.SH NAME
+screemage-nukem-dingie-gerbils \- comedy beat-'em-up for Kitty-graphics terminals and Wayland
+.SH SYNOPSIS
+.B screemage-nukem-dingie-gerbils
+.RB [ --renderer=auto|gl|scalar ]
+.RB [ --difficulty=easy|normal|hard|gnarly ]
+.RB [ --skip-intro ]
+.br
+.B screemage-nukem-dingie-gerbils --selftest
+.RI [ runs " [" seed ]]
+.br
+.B screemage-nukem-dingie-gerbils --render-test
+.I output scene
+.RI [ --size=WxH ]
+.br
+.B screemage-nukem-dingie-gerbils
+.BR --list-scenes " | " --asset-check " | " --help " | " --version
+.SH DESCRIPTION
+.B Screemage Nukem Dingie Gerbils
+is an original side-scrolling brawler. Four gerbils mutated by glow soda,
+Wedge, Mabel, Doodle and Crumbs, fight Emperor Fluffington's Fuzz Brigade
+across four stages with set pieces and bosses, or in an endless Horde mode.
+One or two players share the keyboard. The game has combos, grabs, throws and
+specials, a cartoon intro and attract mode, a chiptune soundtrack, four
+difficulties and saved high scores.
+.SH OPTIONS
+.TP
+.BI --renderer= "auto|gl|scalar"
+Auto opens a native Wayland/EGL window when the build and session allow it and
+otherwise draws in the terminal with Kitty graphics. Gl requires the window.
+Scalar always uses the terminal.
+.TP
+.BI --difficulty= level
+Easy, normal, hard or gnarly, for this session only.
+.TP
+.B --skip-intro
+Start at the title menu.
+.TP
+.B --selftest
+Play robot games headless and check invariants, stage clears and replay
+determinism. Defaults: 6 runs, seed 1.
+.TP
+.B --render-test
+Render a deterministic scene to a PNG (or PPM when the name ends in .ppm)
+without a terminal.
+.TP
+.B --list-scenes
+List the render-test scenes.
+.TP
+.B --asset-check
+Verify that artwork and audio load from the data directory.
+.SH CONTROLS
+One player: arrows or WASD move (double-tap to run), J, Z or F attack, K, X,
+Space or G jump, L, C or H special. Press 2 on character select for a second
+player: player 1 uses WASD with F, G and H; player 2 uses the arrows with J, K
+and L. Esc or P pauses, F1 shows how to play, Q quits. The mouse works in
+menus, and in play its buttons attack, jump and use the special. Gamepads 1
+and 2 drive players 1 and 2. See CONTROLS.md and GUIDE.md.
+.SH ENVIRONMENT
+.TP
+.B SCREEMAGE_DATA_DIR
+Directory containing
+.I assets/
+(artwork and audio), overriding the build tree and installed location.
+.TP
+.B SCREEMAGE_MUTE
+Set to 1 to disable sound.
+.TP
+.B XDG_DATA_HOME
+Settings and high scores are stored in
+.IR $XDG_DATA_HOME/screemage-nukem-dingie-gerbils ,
+normally
+.IR ~/.local/share/screemage-nukem-dingie-gerbils .
+.SH EXIT STATUS
+0 on success, 1 on a runtime or test failure, 2 on a usage error.
+.SH SEE ALSO
+.BR kitty (1)
+.SH LICENSE
+MIT. Artwork, sound and music are original to the project.
