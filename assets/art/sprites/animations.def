@@ -1,0 +1,20 @@
+/* Fighter atlases have four rows of four square cells, ordered left to
+ * right. Frame rectangles and feet use the constants in sg_sprites.h.
+ * Each entry gives ticks per drawing, drawing count, ordered poses, loop.
+ * Combat attacks override the default clip with simulation move timing. */
+    [SG_ST_IDLE] = {18,2,{READY,BREATH},true},
+    [SG_ST_WALK] = {8,4,{STEP_A,READY,STEP_B,BREATH},true},
+    [SG_ST_RUN] = {5,4,{RUN_A,TUCK,RUN_B,STEP_A},true},
+    [SG_ST_JUMP] = {8,3,{CROUCH,TUCK,RUN_A},false},
+    [SG_ST_ATTACK] = {4,3,{WINDUP,STRIKE,READY},false},
+    [SG_ST_HURT] = {5,2,{RECOIL,CROUCH},false},
+    [SG_ST_LAUNCH] = {6,2,{RECOIL,SPRAWL},false},
+    [SG_ST_DOWN] = {5,2,{RECOIL,SPRAWL},false},
+    [SG_ST_GETUP] = {5,3,{SPRAWL,CROUCH,READY},false},
+    [SG_ST_GRAB] = {9,2,{LIFT,WINDUP},true},
+    [SG_ST_GRABBED] = {7,2,{RECOIL,TUCK},true},
+    [SG_ST_THROWN] = {5,2,{RECOIL,SPRAWL},false},
+    [SG_ST_BLOCK] = {10,2,{CROUCH,WINDUP},true},
+    [SG_ST_DEAD] = {4,2,{RECOIL,SPRAWL},false},
+    [SG_ST_ENTER] = {8,3,{TUCK,CROUCH,READY},false},
+    [SG_ST_TAUNT] = {12,2,{LIFT,CHEER},true}

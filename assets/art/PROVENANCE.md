@@ -41,4 +41,4 @@ and resamples the art with a Lanczos filter. The 640 × 640 atlases each contain
 96-pixel standing reference height. The renderer scales that height to the simulation's
 standing hurtbox and reflects the frame and its pivot together for left-facing actors.
 Effect cells fit the game object's destination rectangle. The frame grid and anchor live
-in `include/sg_sprites.h`, with state sequences and tick timing in `src/sprites.c`.
+in `include/sg_sprites.h`, with state sequences in `sprites/animations.def` and attack timing resolved in `src/sprites.c`.

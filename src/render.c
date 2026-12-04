@@ -39,7 +39,8 @@ static const char *const art_paths[SG_ART_COUNT] = {
     "assets/art/sprites/vacuubot.png",
     "assets/art/sprites/doomball.png",
     "assets/art/sprites/fluffington.png",
-    "assets/art/sprites/effects.png",
+    "assets/art/sprites/effects.png", "assets/art/sprites/loot.png", "assets/art/sprites/specials.png",
+    "assets/art/sprites/boss_moves.png",
 };
 
 const char *sg_art_path(unsigned id)
@@ -738,6 +739,13 @@ static void draw_item(const struct sg_art *art, sr_canvas *c, const sg_view *v, 
     float y = sy_of(it->y, it->z) - bob;
     if (it->t > 720 && (it->t / 6) % 2 == 0 && it->kind != SG_ITEM_PLUSH) return;
     sg_circle(c, v, x, y - 6.0f, 11.0f, 0xfff8c0u, 0.12f + 0.06f * sinf((float)time * 6.0f));
+    if (art && art->ok[SG_ART_LOOT]) {
+        static const float widths[] = {13, 17, 18, 10, 15, 23};
+        static const float heights[] = {10, 21, 15, 18, 20, 23};
+        sg_draw_effect(art, c, v, 16u + it->kind, x, y - heights[it->kind] / 2, widths[it->kind],
+                       heights[it->kind], false, 1);
+        return;
+    }
     switch (it->kind) {
     case SG_ITEM_PUFF:
     case SG_ITEM_GOLDEN: {
@@ -801,24 +809,51 @@ static void draw_shot(const struct sg_art *art, sr_canvas *c, const sg_view *v, 
         float w = widths[s->kind], h = heights[s->kind], cy = y;
         float alpha = 1.0f, progress = (float)s->t / (float)s->life;
         switch (s->kind) {
-        case SG_SHOT_BOMB: case SG_SHOT_BALL:
-            sr_ring(c, PX(v,x), PY(v,gy), (s->kind == SG_SHOT_BOMB ? 16.0f : 22.0f)*v->k,
-                    v->k, 0xff6030u, 0.65f);
-            cy -= h/2; break;
+        case SG_SHOT_BOMB:
+        case SG_SHOT_BALL:
+            sr_ring(c, PX(v, x), PY(v, gy), (s->kind == SG_SHOT_BOMB ? 16.0f : 22.0f) * v->k, v->k, 0xff6030u,
+                    0.65f);
+            cy -= h / 2;
+            break;
         case SG_SHOT_LASER:
-            h = fmaxf(1, gy-30); cy = gy-h/2; w = s->t <= 26 ? 2 : 10; break;
+            h = fmaxf(1, gy - 30);
+            cy = gy - h / 2;
+            w = s->t <= 26 ? 2 : 10;
+            break;
         case SG_SHOT_STEAM:
             if (s->t >= 110) return;
-            if (s->t < 50) { h = 8; w = 9; }
-            cy = gy-h/2; alpha = 0.75f; break;
-        case SG_SHOT_PUDDLE: w = 2*s->w; cy = gy; break;
-        case SG_SHOT_SHOCK: w = 40+80*progress; h = w/4; cy = gy; alpha = 1-progress; break;
-        case SG_SHOT_BLAST: w += 20*progress; cy = gy-14; alpha -= progress/2; break;
-        case SG_SHOT_WAVE: case SG_SHOT_RING: case SG_SHOT_CART: case SG_SHOT_BARREL:
-            cy -= h/2; break;
-        default: break;
+            if (s->t < 50) {
+                h = 8;
+                w = 9;
+            }
+            cy = gy - h / 2;
+            alpha = 0.75f;
+            break;
+        case SG_SHOT_PUDDLE:
+            w = 2 * s->w;
+            cy = gy;
+            break;
+        case SG_SHOT_SHOCK:
+            w = 40 + 80 * progress;
+            h = w / 4;
+            cy = gy;
+            alpha = 1 - progress;
+            break;
+        case SG_SHOT_BLAST:
+            w += 20 * progress;
+            cy = gy - 14;
+            alpha -= progress / 2;
+            break;
+        case SG_SHOT_WAVE:
+        case SG_SHOT_RING:
+        case SG_SHOT_CART:
+        case SG_SHOT_BARREL:
+            cy -= h / 2;
+            break;
+        default:
+            break;
         }
-        sg_draw_effect(art,c,v,s->kind,x,cy,w,h,s->vx < 0,alpha);
+        sg_draw_effect(art, c, v, s->kind, x, cy, w, h, s->vx < 0, alpha);
         return;
     }
     switch (s->kind) {
@@ -828,14 +863,16 @@ static void draw_shot(const struct sg_art *art, sr_canvas *c, const sg_view *v, 
         sg_circle(c, v, x + (s->vx > 0 ? 5.0f : -5.0f), y, 1.6f, 0xffd23fu, 1.0f);
         break;
     case SG_SHOT_PUCK:
-        for (k = 1; k < 5; ++k) sg_circle(c, v, x - sg_signf_r(s->vx) * (float)k * 7.0f, y, 7.0f - (float)k, 0x7cff3au, 0.25f);
+        for (k = 1; k < 5; ++k)
+            sg_circle(c, v, x - sg_signf_r(s->vx) * (float)k * 7.0f, y, 7.0f - (float)k, 0x7cff3au, 0.25f);
         sr_fill_ellipse(c, PX(v, x), PY(v, y), 8.0f * v->k, 4.5f * v->k, INK, 1.0f);
         sr_fill_ellipse(c, PX(v, x), PY(v, y), 7.0f * v->k, 3.5f * v->k, 0x22262eu, 1.0f);
         sg_circle(c, v, x, y, 11.0f, 0x7cff3au, 0.18f);
         break;
     case SG_SHOT_WAVE:
         for (k = 0; k < 3; ++k)
-            sr_ring(c, PX(v, x), PY(v, gy - 2.0f), (8.0f + (float)k * 5.0f) * v->k, 1.5f * v->k, 0xff86c8u, 0.6f - (float)k * 0.15f);
+            sr_ring(c, PX(v, x), PY(v, gy - 2.0f), (8.0f + (float)k * 5.0f) * v->k, 1.5f * v->k, 0xff86c8u,
+                    0.6f - (float)k * 0.15f);
         sg_starburst(c, v, x, gy - 8.0f, 4.0f, 10.0f, 5, (float)s->t * 0.3f, 0xffffffu, 0, 0.5f);
         break;
     case SG_SHOT_SHAKE:
@@ -971,11 +1008,22 @@ static void draw_fx(const struct sg_art *art, sr_canvas *c, const sg_view *v, co
 {
     float x = sx_of(g, f->x), y = sy_of(f->y, f->z), t = (float)f->t / (float)f->life;
     float a = 1.0f - t;
+    if (art && art->ok[SG_ART_LOOT]) {
+        static const int cells[SG_FX_KIND_COUNT] = {
+            -1,-1,6,8,-1,10,7,9,11,-1,-1
+        };
+        int cell = cells[f->kind];
+        if (cell >= 0) {
+            float size = f->size * (f->kind == SG_FX_RING ? 0.6f + 2 * t : 1.5f + t);
+            sg_draw_effect(art, c, v, 16u + (unsigned)cell, x, y, size, size, false, a);
+            return;
+        }
+    }
     switch (f->kind) {
     case SG_FX_SPARK:
         if (art && art->ok[SG_ART_EFFECTS]) {
             float size = f->size * (1.4f + t);
-            sg_draw_effect(art,c,v,15,x,y,size,size,false,a);
+            sg_draw_effect(art, c, v, 15, x, y, size, size, false, a);
             break;
         }
         sg_starburst(c, v, x, y, f->size * 0.35f * (1.0f - t * 0.5f), f->size * (0.7f + t * 0.5f), 7, f->spin, f->color, 0, a);
@@ -1053,15 +1101,21 @@ static void draw_actor(const struct sg_art *art, sr_canvas *c, const sg_view *v,
     if (a->state == SG_ST_DEAD && (a->t / 4) % 2 == 1) return;
     if (a->kind == SG_K_HERO && a->invuln > 0 && a->state != SG_ST_ATTACK && (a->invuln / 4) % 2 == 1 && a->invuln < 140) return;
     sg_pose_from_actor(&p, a);
-    if (a->kind == SG_K_HERO && (g->phase == SG_PHASE_CLEAR || g->phase == SG_PHASE_VICTORY))
+    if (a->kind == SG_K_HERO && a->hp > 0 && (g->phase == SG_PHASE_CLEAR || g->phase == SG_PHASE_VICTORY)) {
         p.state = SG_ST_TAUNT;
+        p.t = g->phase_t;
+    }
     sg_draw_fighter(art, c, v, x, y, 1.0f, &p);
     if (a->dizzy > 0 || (a->state == SG_ST_DOWN && a->hp > 0 && a->kind != SG_K_HERO && a->t > 10)) {
         int k;
         float hy = y - (a->state == SG_ST_DOWN ? 18.0f : sg_actor_height(a) + 6.0f);
         for (k = 0; k < 3; ++k) {
             float ang = (float)time * 5.0f + (float)k * 2.09f;
-            sg_starburst(c, v, x + cosf(ang) * 10.0f, hy + sinf(ang) * 3.0f, 1.2f, 3.2f, 4, ang, 0xffe85eu, INK, 1.0f);
+            float ax = x + cosf(ang) * 10.0f, ay = hy + sinf(ang) * 3.0f;
+            if (art && art->ok[SG_ART_LOOT])
+                sg_draw_effect(art, c, v, 24, ax, ay, 6, 6, false, 1);
+            else
+                sg_starburst(c, v, ax, ay, 1.2f, 3.2f, 4, ang, 0xffe85eu, INK, 1.0f);
         }
     }
     /* player tags */

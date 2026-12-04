@@ -135,7 +135,7 @@ test-clang:
 		EXTRA_CFLAGS="-Werror" test
 
 # ---- install -----------------------------------------------------------
-SPRITE_FILES = $(wildcard assets/art/sprites/*.png) assets/art/sprites/prompts.json
+SPRITE_FILES = $(wildcard assets/art/sprites/*.png) assets/art/sprites/animations.def assets/art/sprites/prompts.json
 DATA_FILES = $(SPRITE_FILES) $(wildcard assets/art/*.png) $(wildcard assets/audio/*.wav)
 DOC_FILES = README.md CHANGELOG.md LICENSE docs/GUIDE.md docs/CONTROLS.md
 

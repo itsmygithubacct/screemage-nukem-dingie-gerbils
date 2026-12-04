@@ -1,7 +1,7 @@
 #ifndef SG_RENDER_H
 #define SG_RENDER_H
 
-/* Drawing: artwork, the scaled view, cel-shaded puppet characters, stage
+/* Drawing: artwork, the scaled view, animated sprite characters, stage
  * backgrounds, effects and the HUD. Everything draws in logical units
  * (SG_VIEW_W x SG_VIEW_H) mapped onto the canvas by an sg_view. */
 
@@ -25,6 +25,7 @@ enum {
     SG_ART_ENDING = SG_ART_INTRO0 + 4,
     SG_ART_FIGHTER0,
     SG_ART_EFFECTS = SG_ART_FIGHTER0 + SG_HERO_COUNT + SG_K_COUNT - 1,
+    SG_ART_LOOT, SG_ART_SPECIALS, SG_ART_BOSS_MOVES,
     SG_ART_COUNT
 };
 
