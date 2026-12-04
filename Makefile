@@ -163,7 +163,7 @@ test-install: $(BIN)
 	@set -e; stage=$$(mktemp -d); trap 'find "$$stage" -depth -type d -exec rmdir {} +' EXIT; \
 	$(MAKE) --no-print-directory DESTDIR="$$stage" PREFIX=/usr install >/dev/null; \
 	"$$stage/usr/bin/screemage-nukem-dingie-gerbils" --version; \
-	SCREEMAGE_DATA_DIR="$$stage/usr/share/screemage-nukem-dingie-gerbils" "$$stage/usr/bin/screemage-nukem-dingie-gerbils" --asset-check; \
+	SCREEMAGE_DATA_DIR= "$$stage/usr/bin/screemage-nukem-dingie-gerbils" --asset-check; \
 	$(MAKE) --no-print-directory DESTDIR="$$stage" PREFIX=/usr uninstall >/dev/null; \
 	test -z "$$(find "$$stage" -type f)"; echo "install/uninstall ok"
 

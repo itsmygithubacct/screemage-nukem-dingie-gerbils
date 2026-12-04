@@ -19,13 +19,22 @@ bool sg_data_root(char *path, size_t capacity)
         n = snprintf(path, capacity, "%s", env);
         return n > 0 && (size_t)n < capacity;
     }
-    /* <exe>/.. holds assets/ in a build tree; installs use the share dir. */
-    if (kilix_game_data_root_from_executable(NULL, "..", "../share/screemage-nukem-dingie-gerbils", path, capacity)) {
+    /* Probe the art directory itself. The executable's parent directory
+     * exists in both layouts and cannot distinguish a staged install. */
+    const char suffix[] = "/assets/art";
+    char art[4096];
+    if (kilix_game_data_root_from_executable(NULL, "../assets/art",
+            "../share/screemage-nukem-dingie-gerbils/assets/art", art, sizeof(art))) {
         char probe[4096];
-        n = snprintf(probe, sizeof(probe), "%s/assets/art/PROVENANCE.md", path);
+        n = snprintf(probe, sizeof(probe), "%s/PROVENANCE.md", art);
         if (n > 0 && (size_t)n < sizeof(probe)) {
             FILE *f = fopen(probe, "rb");
-            if (f) { fclose(f); return true; }
+            if (f) {
+                fclose(f);
+                art[strlen(art) - (sizeof(suffix) - 1)] = '\0';
+                n = snprintf(path, capacity, "%s", art);
+                return n > 0 && (size_t)n < capacity;
+            }
         }
     }
     n = snprintf(path, capacity, "%s", SG_DATA_DIR);
