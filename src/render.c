@@ -1,6 +1,7 @@
 /* Artwork, view mapping, text, stage backgrounds, world objects, effects and HUD. */
 #include "sg_render.h"
 #include "sg_paths.h"
+#include "sg_sprites.h"
 
 #include "kilix_assets.h"
 
@@ -22,6 +23,23 @@ static const char *const art_paths[SG_ART_COUNT] = {
     "assets/art/bg_stage1.png",       "assets/art/bg_stage2.png",         "assets/art/bg_stage3.png",
     "assets/art/bg_stage4.png",       "assets/art/intro_1.png",           "assets/art/intro_2.png",
     "assets/art/intro_3.png",         "assets/art/intro_4.png",           "assets/art/ending.png",
+    "assets/art/sprites/wedge.png",
+    "assets/art/sprites/mabel.png",
+    "assets/art/sprites/doodle.png",
+    "assets/art/sprites/crumbs.png",
+    "assets/art/sprites/grunt.png",
+    "assets/art/sprites/slinger.png",
+    "assets/art/sprites/bruiser.png",
+    "assets/art/sprites/hopper.png",
+    "assets/art/sprites/shield.png",
+    "assets/art/sprites/mopbot.png",
+    "assets/art/sprites/pigeon.png",
+    "assets/art/sprites/chad.png",
+    "assets/art/sprites/scratchmo.png",
+    "assets/art/sprites/vacuubot.png",
+    "assets/art/sprites/doomball.png",
+    "assets/art/sprites/fluffington.png",
+    "assets/art/sprites/effects.png",
 };
 
 const char *sg_art_path(unsigned id)
@@ -63,6 +81,9 @@ bool sg_art_load(struct sg_art *art)
     memset(art, 0, sizeof(*art));
     for (i = 0; i < SG_ART_COUNT; ++i) {
         art->ok[i] = load_canvas(&art->img[i], art_paths[i]);
+        if (art->ok[i] && i >= SG_ART_FIGHTER0 &&
+            (art->img[i].w != SG_ATLAS_SIDE || art->img[i].h != SG_ATLAS_SIDE))
+            art->ok[i] = false;
         if (art->ok[i]) ++art->loaded;
         else ++art->missing;
     }
@@ -711,7 +732,7 @@ static void draw_prop(sr_canvas *c, const sg_view *v, const sg_game *g, const sg
     }
 }
 
-static void draw_item(sr_canvas *c, const sg_view *v, const sg_game *g, const sg_item *it, double time)
+static void draw_item(const struct sg_art *art, sr_canvas *c, const sg_view *v, const sg_game *g, const sg_item *it, double time)
 {
     float x = sx_of(g, it->x), bob = it->z > 0.0f ? 0.0f : sinf((float)time * 5.0f + it->x) * 1.5f + 2.0f;
     float y = sy_of(it->y, it->z) - bob;
@@ -763,17 +784,43 @@ static void draw_item(sr_canvas *c, const sg_view *v, const sg_game *g, const sg
         p.anim = (float)time;
         p.hp = 1;
         p.state = SG_ST_TAUNT;
-        sg_draw_puppet(c, v, x, y, 0.45f, &p);
+        sg_draw_fighter(art, c, v, x, y, 0.45f, &p);
         break;
     }
     }
 }
 
-static void draw_shot(sr_canvas *c, const sg_view *v, const sg_game *g, const sg_shot *s, double time)
+static void draw_shot(const struct sg_art *art, sr_canvas *c, const sg_view *v, const sg_game *g, const sg_shot *s, double time)
 {
     float x = sx_of(g, s->x), y = sy_of(s->y, s->z), gy = sy_of(s->y, 0);
     int k;
     (void)time;
+    if (art && art->ok[SG_ART_EFFECTS] && s->warn <= 0) {
+        static const float widths[] = {16, 24, 35, 12, 40, 20, 12, 16, 65, 12, 48, 28, 34, 29, 100};
+        static const float heights[] = {7, 13, 16, 16, 10, 30, 12, 20, 54, 90, 38, 28, 90, 29, 23};
+        float w = widths[s->kind], h = heights[s->kind], cy = y;
+        float alpha = 1.0f, progress = (float)s->t / (float)s->life;
+        switch (s->kind) {
+        case SG_SHOT_BOMB: case SG_SHOT_BALL:
+            sr_ring(c, PX(v,x), PY(v,gy), (s->kind == SG_SHOT_BOMB ? 16.0f : 22.0f)*v->k,
+                    v->k, 0xff6030u, 0.65f);
+            cy -= h/2; break;
+        case SG_SHOT_LASER:
+            h = fmaxf(1, gy-30); cy = gy-h/2; w = s->t <= 26 ? 2 : 10; break;
+        case SG_SHOT_STEAM:
+            if (s->t >= 110) return;
+            if (s->t < 50) { h = 8; w = 9; }
+            cy = gy-h/2; alpha = 0.75f; break;
+        case SG_SHOT_PUDDLE: w = 2*s->w; cy = gy; break;
+        case SG_SHOT_SHOCK: w = 40+80*progress; h = w/4; cy = gy; alpha = 1-progress; break;
+        case SG_SHOT_BLAST: w += 20*progress; cy = gy-14; alpha -= progress/2; break;
+        case SG_SHOT_WAVE: case SG_SHOT_RING: case SG_SHOT_CART: case SG_SHOT_BARREL:
+            cy -= h/2; break;
+        default: break;
+        }
+        sg_draw_effect(art,c,v,s->kind,x,cy,w,h,s->vx < 0,alpha);
+        return;
+    }
     switch (s->kind) {
     case SG_SHOT_DART:
         sg_line(c, v, x - 6.0f, y, x + 6.0f, y, 2.4f, INK, 1.0f);
@@ -920,12 +967,17 @@ static void draw_shot(sr_canvas *c, const sg_view *v, const sg_game *g, const sg
     }
 }
 
-static void draw_fx(sr_canvas *c, const sg_view *v, const sg_game *g, const sg_fx *f)
+static void draw_fx(const struct sg_art *art, sr_canvas *c, const sg_view *v, const sg_game *g, const sg_fx *f)
 {
     float x = sx_of(g, f->x), y = sy_of(f->y, f->z), t = (float)f->t / (float)f->life;
     float a = 1.0f - t;
     switch (f->kind) {
     case SG_FX_SPARK:
+        if (art && art->ok[SG_ART_EFFECTS]) {
+            float size = f->size * (1.4f + t);
+            sg_draw_effect(art,c,v,15,x,y,size,size,false,a);
+            break;
+        }
         sg_starburst(c, v, x, y, f->size * 0.35f * (1.0f - t * 0.5f), f->size * (0.7f + t * 0.5f), 7, f->spin, f->color, 0, a);
         sg_circle(c, v, x, y, f->size * 0.3f * a, 0xffffffu, a);
         break;
@@ -993,7 +1045,7 @@ static void sort_drawables(drawable *d, int n)
     }
 }
 
-static void draw_actor(sr_canvas *c, const sg_view *v, const sg_game *g, const sg_actor *a, double time)
+static void draw_actor(const struct sg_art *art, sr_canvas *c, const sg_view *v, const sg_game *g, const sg_actor *a, double time)
 {
     sg_puppet_pose p;
     float x = sx_of(g, a->x), y = sy_of(a->y, a->z);
@@ -1001,7 +1053,9 @@ static void draw_actor(sr_canvas *c, const sg_view *v, const sg_game *g, const s
     if (a->state == SG_ST_DEAD && (a->t / 4) % 2 == 1) return;
     if (a->kind == SG_K_HERO && a->invuln > 0 && a->state != SG_ST_ATTACK && (a->invuln / 4) % 2 == 1 && a->invuln < 140) return;
     sg_pose_from_actor(&p, a);
-    sg_draw_puppet(c, v, x, y, 1.0f, &p);
+    if (a->kind == SG_K_HERO && (g->phase == SG_PHASE_CLEAR || g->phase == SG_PHASE_VICTORY))
+        p.state = SG_ST_TAUNT;
+    sg_draw_fighter(art, c, v, x, y, 1.0f, &p);
     if (a->dizzy > 0 || (a->state == SG_ST_DOWN && a->hp > 0 && a->kind != SG_K_HERO && a->t > 10)) {
         int k;
         float hy = y - (a->state == SG_ST_DOWN ? 18.0f : sg_actor_height(a) + 6.0f);
@@ -1047,7 +1101,7 @@ void sg_draw_world(struct sg_renderer *r, sr_canvas *c, const sg_view *v0, const
         if (g->items[i].used) shadow(c, v, sx_of(g, g->items[i].x), g->items[i].y, g->items[i].z, 8.0f);
     for (i = 0; i < SG_MAX_SHOTS; ++i) {
         const sg_shot *s = &g->shots[i];
-        if (s->used && (s->kind == SG_SHOT_PUDDLE || s->kind == SG_SHOT_STEAM)) draw_shot(c, v, g, s, time);
+        if (s->used && (s->kind == SG_SHOT_PUDDLE || s->kind == SG_SHOT_STEAM)) draw_shot(r->art, c, v, g, s, time);
     }
     for (i = 0; i < SG_MAX_ACTORS; ++i)
         if (g->actors[i].used) d[n++] = (drawable){g->actors[i].y + (g->actors[i].state == SG_ST_GRABBED ? 0.6f : 0.0f), 0, (uint8_t)i};
@@ -1062,14 +1116,14 @@ void sg_draw_world(struct sg_renderer *r, sr_canvas *c, const sg_view *v0, const
     sort_drawables(d, n);
     for (i = 0; i < n; ++i) {
         switch (d[i].type) {
-        case 0: draw_actor(c, v, g, &g->actors[d[i].index], time); break;
+        case 0: draw_actor(r->art, c, v, g, &g->actors[d[i].index], time); break;
         case 1: draw_prop(c, v, g, &g->props[d[i].index], time); break;
-        case 2: draw_item(c, v, g, &g->items[d[i].index], time); break;
-        default: draw_shot(c, v, g, &g->shots[d[i].index], time); break;
+        case 2: draw_item(r->art, c, v, g, &g->items[d[i].index], time); break;
+        default: draw_shot(r->art, c, v, g, &g->shots[d[i].index], time); break;
         }
     }
     for (i = 0; i < SG_MAX_FX; ++i)
-        if (g->fx[i].used) draw_fx(c, v, g, &g->fx[i]);
+        if (g->fx[i].used) draw_fx(r->art, c, v, g, &g->fx[i]);
     if (g->flash > 0.0f) sg_rect(c, v0, 0, 0, (float)SG_VIEW_W, (float)SG_VIEW_H, g->flash_color, g->flash * 0.6f * r->flash_scale);
     sr_canvas_reset_clip(c);
 }

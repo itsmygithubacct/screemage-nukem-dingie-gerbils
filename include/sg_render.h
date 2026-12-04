@@ -23,6 +23,8 @@ enum {
     SG_ART_BACKDROP0,         /* four stage backdrops */
     SG_ART_INTRO0 = SG_ART_BACKDROP0 + 4,   /* four intro panels */
     SG_ART_ENDING = SG_ART_INTRO0 + 4,
+    SG_ART_FIGHTER0,
+    SG_ART_EFFECTS = SG_ART_FIGHTER0 + SG_HERO_COUNT + SG_K_COUNT - 1,
     SG_ART_COUNT
 };
 
