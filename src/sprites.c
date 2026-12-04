@@ -169,14 +169,14 @@ void sg_draw_fighter(const struct sg_art *art, sr_canvas *c, const sg_view *v, f
         return;
     }
     sg_actor standing = {.kind = (uint8_t)p->kind, .hero = (uint8_t)p->hero};
-    float k = scale * v->k * sg_actor_height(&standing) / SG_STANDING_HEIGHT;
-    int size = (int)lroundf(k * SG_CELL);
+    float k = scale * v->k * sg_actor_height(&standing) / (float)SG_STANDING_HEIGHT;
+    int size = (int)lroundf(k * (float)SG_CELL);
     bool flip = p->face < 0;
     if (p->state == SG_ST_ATTACK && (p->move == SG_MV_BACK_ATK || p->move == SG_MV_THROW_B) && frame != WINDUP)
         flip = !flip;
     blit(c, &art->img[id], frame,
          (int)lroundf(v->ox + v->shake_x + x * v->k - (flip ? SG_CELL - 1 - SG_FOOT_X : SG_FOOT_X) * k),
-         (int)lroundf(v->oy + v->shake_y + y * v->k - SG_FOOT_Y * k), size, size, flip, p->flash, 255);
+         (int)lroundf(v->oy + v->shake_y + y * v->k - (float)SG_FOOT_Y * k), size, size, flip, p->flash, 255);
     if (art->ok[SG_ART_LOOT] && p->kind && p->variant && p->state != SG_ST_DOWN && p->state != SG_ST_DEAD) {
         if (p->variant == 1)
             sg_draw_effect(art, c, v, 28, x, y - 2 * scale, 22 * scale, 9 * scale, flip, 1);
