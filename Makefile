@@ -108,6 +108,7 @@ test: $(BIN) $(TEST_BINS)
 	@set -e; for t in $(TEST_BINS); do echo "== $$t"; $$t; done
 	@$(MAKE) --no-print-directory check-audio
 	@sh tests/cli.sh $(BIN)
+	@python3 tests/pty_check.py $(BIN)
 	@echo "all tests passed"
 
 test-combat: $(BUILD_DIR)/tests/test_combat

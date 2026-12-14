@@ -127,7 +127,7 @@ silences the game. Settings and high scores live in
 | Special | L, C or H | H (or B) | L (or `/`, keypad 3) | B or LB |
 
 - Press **2** on the character-select screen (or Start on the second gamepad) to add player 2.
-- **Esc** or **P** pauses, **F1** shows how to play, **Q** quits (with a confirmation).
+- **Esc** or **P** pauses, **F1** shows how to play, **Q** asks to quit. Press **Q** again to confirm. In the terminal, **Ctrl+C** exits immediately.
 - The mouse works in every menu. In play, the left button attacks, the right button jumps and the middle button uses the special.
 
 See [docs/CONTROLS.md](docs/CONTROLS.md) for every binding and

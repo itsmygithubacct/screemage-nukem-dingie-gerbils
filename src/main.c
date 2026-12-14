@@ -42,7 +42,7 @@ static void usage(FILE *out)
           "\n"
           "Controls (one player): arrows/WASD move, J/Z attack, K/X/Space jump,\n"
           "L/C special. Press 2 on character select for two players on one keyboard:\n"
-          "P1 WASD + F/G/H, P2 arrows + J/K/L. Esc/P pause, F1 help, Q quit.\n"
+          "P1 WASD + F/G/H, P2 arrows + J/K/L. Esc/P pause, F1 help, Q quit, Ctrl+C exit terminal game.\n"
           "Mouse works in menus; gamepads 1 and 2 drive players 1 and 2.\n"
           "\n"
           "Environment: SCREEMAGE_DATA_DIR overrides where artwork and audio load from;\n"

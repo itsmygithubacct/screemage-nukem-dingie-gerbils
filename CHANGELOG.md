@@ -9,6 +9,8 @@
 
 ### Fixed
 
+- Ctrl+C now exits the terminal game and restores the terminal even when the keyboard reports it as a key press.
+
 - saves work when ~/.local/share is a symlink.
 - Starting in a terminal that is still opening its tab no longer fails:
   the graphics probe waits three seconds and runs once more when the

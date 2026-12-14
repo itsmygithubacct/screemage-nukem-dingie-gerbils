@@ -37,7 +37,8 @@ Z, X and Space still drive player 1 in two-player games.
 | Pause | Esc or P |
 | How to play | F1 or `?` |
 | Player 2 joins | 2 (character select) |
-| Quit | Q, then confirm |
+| Quit | Q, then Q again to confirm |
+| Exit immediately in a terminal | Ctrl+C |
 
 Menus move with the arrows or WASD. On the character-select screen in a
 two-player game each player moves their own cursor and locks in with their
