@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- Original animated sprites for the four heroes, seven enemy types and five boss forms, plus projectiles, hit effects and pickups.
+- `--sprite-preview DIRECTORY` exports every fighter’s animations as a PNG contact sheet.
+
 ### Fixed
 
 - saves work when ~/.local/share is a symlink.

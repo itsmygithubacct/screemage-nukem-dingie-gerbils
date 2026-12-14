@@ -124,8 +124,9 @@ static bool build(sg_app *app, const char *name)
         run(app, 70);
     } else if (!strncmp(name, "stage", 5) && name[5] >= '1' && name[5] <= '4' && !name[6]) {
         unsigned st = (unsigned)(name[5] - '1');
-        sg_app_start(app, SG_MODE_STORY, 2, st % 4u, (st + 2u) % 4u, st);
-        bots(app, 700 + (int)st * 150, 2);
+        static const int scene_ticks[] = {750, 850, 750, 1150};
+        sg_app_start(app, SG_MODE_STORY, 2, st, (st + 1u) % 4u, st);
+        bots(app, scene_ticks[st], 2);
     } else if (!strcmp(name, "solo")) {
         sg_app_start(app, SG_MODE_STORY, 1, 2, 0, 0);
         bots(app, 330, 1);
@@ -134,7 +135,7 @@ static bool build(sg_app *app, const char *name)
         sg_app_start(app, SG_MODE_STORY, 2, (st + 1u) % 4u, (st + 3u) % 4u, st);
         bots(app, 200, 2);
         sg_game_skip_to_boss(&app->game);
-        bots(app, 420, 2);
+        bots(app, st == 1 ? 525 : 420, 2);
     } else if (!strcmp(name, "horde")) {
         sg_app_start(app, SG_MODE_HORDE, 2, 3, 1, 0);
         bots(app, 1500, 2);

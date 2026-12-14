@@ -27,3 +27,18 @@ Original prompts are recorded in [prompts.json](prompts.json).
 | `ending.png` | Built-in image generation with `hero_wedge.png`, `hero_mabel.png`, `hero_doodle.png`, `hero_crumbs.png`, `boss_doomball.png` as references | Pillow center-cropped to the target aspect ratio, resized with Lanczos to 1600×900, and saved a fresh RGB PNG without metadata. |
 
 **License note** — Original work made for this project.
+
+## Combat sprites
+
+The built-in image generation tool produced the original transparent full-body pose sheets,
+hero special sequences, boss attacks, projectiles and pickups. The exact prompts for the
+shipped sheets are in `sprites/prompts.json`. The Fuzz Grunt was redrawn to give him a
+readable ferret muzzle and tail.
+
+Packing isolates the alpha silhouettes, retains detached props, trims transparent margins
+and resamples the art with a Lanczos filter. The 640 × 640 atlases each contain sixteen
+160 × 160 cells in reading order. Actor art uses a planted-foot anchor at (80, 144) and a
+96-pixel standing reference height. The renderer scales that height to the simulation's
+standing hurtbox and reflects the frame and its pivot together for left-facing actors.
+Effect cells fit the game object's destination rectangle. The frame grid and anchor live
+in `include/sg_sprites.h`, with state sequences in `sprites/animations.def` and attack timing resolved in `src/sprites.c`.

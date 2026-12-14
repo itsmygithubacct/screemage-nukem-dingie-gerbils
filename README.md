@@ -100,12 +100,14 @@ them the game runs silently.
 screemage-nukem-dingie-gerbils [--renderer=auto|gl|scalar] [--difficulty=LEVEL] [--skip-intro]
 screemage-nukem-dingie-gerbils --selftest [RUNS [SEED]]
 screemage-nukem-dingie-gerbils --render-test OUTPUT SCENE [--size=WxH]
+screemage-nukem-dingie-gerbils --sprite-preview DIRECTORY
 screemage-nukem-dingie-gerbils --list-scenes | --asset-check | --help | --version
 ```
 
 - `--renderer=auto` (the default) prefers the native window and falls back to the terminal.
 - `--difficulty` sets easy, normal, hard or gnarly for this session.
 - `--render-test` writes any scene from `--list-scenes` to a PNG, with no terminal needed. The screenshots above were made this way.
+- `--sprite-preview DIRECTORY` writes one labelled PNG per fighter, showing each state and move in both directions.
 - `--selftest` plays robot games headless and reports stage clears, deaths, invariants and replay determinism.
 
 Artwork and audio are found next to the executable or in the installed share
@@ -144,7 +146,7 @@ make test-install      # staged install, asset check and uninstall
 
 - The game builds on the [Kilix Game SDK](third_party/kilix-game-sdk), pinned as a submodule. Set `KILIX_GAME_SDK_DIR` to build against another checkout.
 - The simulation runs at a fixed 60 Hz and is deterministic for a seed, which the tests and the selftest check.
-- Characters are drawn as procedural cel-shaded puppets, so every pose and attack is animated without sprite sheets. The painted portraits, backdrops and cartoon panels are in `assets/art`.
+- Fighters, projectiles, impact effects and pickups use the atlases in `assets/art/sprites`. Each actor’s feet stay anchored to the stage as its pose changes. Attack frames follow the same startup, active and recovery ticks as the combat simulation.
 
 Install with `make install` (`PREFIX=/usr/local` by default, `DESTDIR` for
 staging). That installs the binary, the assets, the docs and the

@@ -135,15 +135,17 @@ test-clang:
 		EXTRA_CFLAGS="-Werror" test
 
 # ---- install -----------------------------------------------------------
-DATA_FILES = $(wildcard assets/art/*.png) $(wildcard assets/audio/*.wav)
+SPRITE_FILES = $(wildcard assets/art/sprites/*.png) assets/art/sprites/animations.def assets/art/sprites/prompts.json
+DATA_FILES = $(SPRITE_FILES) $(wildcard assets/art/*.png) $(wildcard assets/audio/*.wav)
 DOC_FILES = README.md CHANGELOG.md LICENSE docs/GUIDE.md docs/CONTROLS.md
 
 install: $(BIN)
-	$(INSTALL) -d $(DESTDIR)$(bindir) $(DESTDIR)$(gamesdatadir)/assets/art \
+	$(INSTALL) -d $(DESTDIR)$(bindir) $(DESTDIR)$(gamesdatadir)/assets/art/sprites \
 		$(DESTDIR)$(gamesdatadir)/assets/audio \
 		$(DESTDIR)$(docdir) $(DESTDIR)$(mandir)/man6
 	$(INSTALL) -m 0755 $(BIN) $(DESTDIR)$(bindir)/screemage-nukem-dingie-gerbils
 	$(INSTALL) -m 0644 $(wildcard assets/art/*.png) assets/art/PROVENANCE.md assets/art/prompts.json $(DESTDIR)$(gamesdatadir)/assets/art
+	$(INSTALL) -m 0644 $(SPRITE_FILES) $(DESTDIR)$(gamesdatadir)/assets/art/sprites
 	$(INSTALL) -m 0644 $(wildcard assets/audio/*.wav) assets/audio/PROVENANCE.md $(DESTDIR)$(gamesdatadir)/assets/audio
 	$(INSTALL) -m 0644 $(DOC_FILES) $(DESTDIR)$(docdir)
 	$(INSTALL) -m 0644 docs/screemage-nukem-dingie-gerbils.6 $(DESTDIR)$(mandir)/man6
@@ -153,7 +155,7 @@ uninstall:
 	rm -f $(addprefix $(DESTDIR)$(gamesdatadir)/,$(DATA_FILES) assets/art/PROVENANCE.md \
 		assets/art/prompts.json assets/audio/PROVENANCE.md)
 	rm -f $(addprefix $(DESTDIR)$(docdir)/,$(notdir $(DOC_FILES)))
-	-rmdir $(DESTDIR)$(gamesdatadir)/assets/art \
+	-rmdir $(DESTDIR)$(gamesdatadir)/assets/art/sprites $(DESTDIR)$(gamesdatadir)/assets/art \
 		$(DESTDIR)$(gamesdatadir)/assets/audio $(DESTDIR)$(gamesdatadir)/assets \
 		$(DESTDIR)$(gamesdatadir) $(DESTDIR)$(docdir) 2>/dev/null
 
@@ -161,7 +163,7 @@ test-install: $(BIN)
 	@set -e; stage=$$(mktemp -d); trap 'find "$$stage" -depth -type d -exec rmdir {} +' EXIT; \
 	$(MAKE) --no-print-directory DESTDIR="$$stage" PREFIX=/usr install >/dev/null; \
 	"$$stage/usr/bin/screemage-nukem-dingie-gerbils" --version; \
-	SCREEMAGE_DATA_DIR="$$stage/usr/share/screemage-nukem-dingie-gerbils" "$$stage/usr/bin/screemage-nukem-dingie-gerbils" --asset-check; \
+	SCREEMAGE_DATA_DIR= "$$stage/usr/bin/screemage-nukem-dingie-gerbils" --asset-check; \
 	$(MAKE) --no-print-directory DESTDIR="$$stage" PREFIX=/usr uninstall >/dev/null; \
 	test -z "$$(find "$$stage" -type f)"; echo "install/uninstall ok"
 

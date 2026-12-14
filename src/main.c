@@ -6,6 +6,7 @@
 #include "sg_scenes.h"
 #include "sg_selftest.h"
 #include "sg_session.h"
+#include "sg_sprites.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +36,7 @@ static void usage(FILE *out)
           "  --selftest         play RUNS robot games headless (default 6) and check\n"
           "                     invariants, balance and replay determinism\n"
           "  --render-test      render SCENE to OUTPUT (.png, or .ppm) without a terminal\n"
+          "  --sprite-preview DIR  write animation contact sheets to DIR\n"
           "  --list-scenes      list the render-test scenes\n"
           "  --asset-check      verify artwork and audio load from the data directory\n"
           "\n"
@@ -128,6 +130,7 @@ int main(int argc, char **argv)
         for (k = 0; k < sg_scene_count(); ++k) printf("%-13s %s\n", sg_scene_name(k), sg_scene_description(k));
         return 0;
     }
+    if (argc == 3 && strcmp(argv[1], "--sprite-preview") == 0) return sg_sprite_preview(argv[2]) ? 0 : 1;
     if (argc == 2 && strcmp(argv[1], "--asset-check") == 0) return asset_check();
     if (argc >= 2 && strcmp(argv[1], "--render-test") == 0) {
         int w = 0, h = 0;
