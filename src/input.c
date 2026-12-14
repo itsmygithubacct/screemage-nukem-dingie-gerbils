@@ -284,7 +284,15 @@ void sg_input_step(sg_input_router *r, sg_app *app, double seconds, int64_t now_
         kittyin_gamepad_event e;
         kittyin_gamepads_poll(&r->pads, now_ms);
         while (kittyin_gamepads_next(&r->pads, &e)) {
-            if (e.kind == KITTYIN_GAMEPAD_BUTTON) sg_input_pad_button(r, app, e.gamepad, e.control, e.value != 0);
+            if (e.initial || e.gamepad >= 2u) continue;
+            if (e.kind == KITTYIN_GAMEPAD_DISCONNECTED) {
+                /* Release only the departing player's contributions. A
+                 * keyboard or another button may still hold the action. */
+                for (unsigned i = 0; i < 16u; ++i)
+                    sg_input_pad_button(r, app, e.gamepad, i, false);
+                for (unsigned i = 0; i < 8u; ++i)
+                    sg_input_pad_axis(r, app, e.gamepad, i, 0);
+            } else if (e.kind == KITTYIN_GAMEPAD_BUTTON) sg_input_pad_button(r, app, e.gamepad, e.control, e.value != 0);
             else if (e.kind == KITTYIN_GAMEPAD_AXIS) sg_input_pad_axis(r, app, e.gamepad, e.control, e.value);
         }
     }

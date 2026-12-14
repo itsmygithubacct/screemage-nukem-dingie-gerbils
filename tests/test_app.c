@@ -7,6 +7,10 @@
 #include "test_util.h"
 
 #include <string.h>
+#include <unistd.h>
+#ifdef __linux__
+#include <linux/joystick.h>
+#endif
 
 static sg_app app;
 static unsigned saved_settings, saved_scores;
@@ -305,6 +309,45 @@ static void test_attract_cycle(void)
     CHECK(app.screen == SG_SCREEN_TITLE);
 }
 
+#ifdef __linux__
+/* Feed the same connection snapshots and input changes as a Linux joystick. */
+static void pad_report(int fd, uint8_t type, uint8_t control, int16_t value)
+{
+    const struct js_event report = {0, value, type, control};
+    CHECK(write(fd, &report, sizeof report) == (ssize_t)sizeof report);
+}
+
+static void test_pad_connection(void)
+{
+    static sg_input_router r;
+    int fd[2];
+    if (pipe(fd) != 0) {
+        CHECK(false);
+        return;
+    }
+    fresh();
+    sg_app_start(&app, SG_MODE_STORY, 1, 0, 1, 0);
+    sg_input_router_init(&r, false, true);
+    CHECK(kittyin_gamepads_set_directory(&r.pads, "/nonexistent-test-pads"));
+    CHECK(kittyin_gamepads_attach_fd(&r.pads, 0, fd[0], "test controller", 8, 12));
+    pad_report(fd[1], JS_EVENT_BUTTON | JS_EVENT_INIT, 0, 1);
+    pad_report(fd[1], JS_EVENT_AXIS | JS_EVENT_INIT, 0, -32767);
+    sg_input_step(&r, &app, 0.01, 0);
+    CHECK(!app.held[SG_ACT_P1_JUMP] && !app.held[SG_ACT_P1_LEFT]);
+    pad_report(fd[1], JS_EVENT_AXIS, 0, 32767);
+    pad_report(fd[1], JS_EVENT_BUTTON, 0, 1);
+    sg_input_step(&r, &app, 0.01, 10);
+    CHECK(app.held[SG_ACT_P1_RIGHT] && app.held[SG_ACT_P1_JUMP]);
+    sg_input_key(&r, &app, 'd', 'd', SG_KEY_PRESS);
+    close(fd[1]);
+    sg_input_step(&r, &app, 0.01, 20);
+    CHECK(app.held[SG_ACT_P1_RIGHT] && !app.held[SG_ACT_P1_JUMP]);
+    sg_input_key(&r, &app, 'd', 'd', SG_KEY_RELEASE);
+    CHECK(!app.held[SG_ACT_P1_RIGHT]);
+    sg_input_router_close(&r);
+}
+#endif
+
 static void test_input_mapping(void)
 {
     sg_key_map m;
@@ -402,6 +445,9 @@ int main(void)
     RUN(test_options_change_and_save);
     RUN(test_initials_entry);
     RUN(test_attract_cycle);
+#ifdef __linux__
+    RUN(test_pad_connection);
+#endif
     RUN(test_input_mapping);
     RUN(test_router_kitty_and_legacy);
     RUN(test_songs_follow_screens);

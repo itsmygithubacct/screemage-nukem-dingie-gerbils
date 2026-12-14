@@ -9,6 +9,7 @@
 
 ### Fixed
 
+- Connecting a controller leaves both players idle. Unplugging it releases that player's actions while preserving keys held on the keyboard.
 - Q opens the quit prompt during stage selection, stage cards and the ending. Entering a Q in your initials still works.
 
 - Ctrl+C now exits the terminal game and restores the terminal even when the keyboard reports it as a key press.
