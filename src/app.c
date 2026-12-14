@@ -581,12 +581,17 @@ void sg_app_action(sg_app *app, sg_action a, bool down)
         if (!is_player_action(a)) overlay_action(app, a);
         return;
     }
+    /* Quit is available even during stage transitions and the ending.
+     * Typed initials have already been consumed by the input router. */
+    if (a == SG_ACT_QUIT) {
+        if (app->screen == SG_SCREEN_DEMO || app->screen == SG_SCREEN_SHOWCASE)
+            sg_app_goto(app, SG_SCREEN_TITLE);
+        sg_app_pause(app);
+        open_overlay(app, SG_OVERLAY_CONFIRM_QUIT);
+        return;
+    }
     switch (app->screen) {
     case SG_SCREEN_INTRO:
-        if (a == SG_ACT_QUIT) {
-            open_overlay(app, SG_OVERLAY_CONFIRM_QUIT);
-            return;
-        }
         if (app->screen_t < 8 || is_player_action(a)) return;
         app->booting = false;
         cue(app, SG_CUE_MENU_SELECT);
@@ -595,11 +600,6 @@ void sg_app_action(sg_app *app, sg_action a, bool down)
     case SG_SCREEN_DEMO:
     case SG_SCREEN_SHOWCASE:
         if (is_player_action(a) && app->screen == SG_SCREEN_DEMO) return;
-        if (a == SG_ACT_QUIT) {
-            sg_app_goto(app, SG_SCREEN_TITLE);
-            open_overlay(app, SG_OVERLAY_CONFIRM_QUIT);
-            return;
-        }
         sg_app_goto(app, SG_SCREEN_TITLE);
         break;
     case SG_SCREEN_TITLE:
@@ -607,7 +607,7 @@ void sg_app_action(sg_app *app, sg_action a, bool down)
         else if (a == SG_ACT_DOWN) move_row(app, &app->menu_row, TITLE_ROWS, 1);
         else if (a == SG_ACT_CONFIRM) title_confirm(app);
         else if (a == SG_ACT_HELP) open_overlay(app, SG_OVERLAY_HELP);
-        else if (a == SG_ACT_QUIT || a == SG_ACT_BACK) open_overlay(app, SG_OVERLAY_CONFIRM_QUIT);
+        else if (a == SG_ACT_BACK) open_overlay(app, SG_OVERLAY_CONFIRM_QUIT);
         else if (a == SG_ACT_JOIN) {
             app->mode = SG_MODE_STORY;
             sg_app_goto(app, SG_SCREEN_SELECT);
@@ -616,7 +616,6 @@ void sg_app_action(sg_app *app, sg_action a, bool down)
         break;
     case SG_SCREEN_SELECT:
         if (a == SG_ACT_HELP) open_overlay(app, SG_OVERLAY_HELP);
-        else if (a == SG_ACT_QUIT) open_overlay(app, SG_OVERLAY_CONFIRM_QUIT);
         else select_action(app, a);
         break;
     case SG_SCREEN_STAGESEL:
@@ -654,9 +653,6 @@ void sg_app_action(sg_app *app, sg_action a, bool down)
         } else if (a == SG_ACT_HELP) {
             sg_app_pause(app);
             open_overlay(app, SG_OVERLAY_HELP);
-        } else if (a == SG_ACT_QUIT) {
-            sg_app_pause(app);
-            open_overlay(app, SG_OVERLAY_CONFIRM_QUIT);
         }
         break;
     case SG_SCREEN_ENDING:

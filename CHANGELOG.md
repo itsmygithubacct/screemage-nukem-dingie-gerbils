@@ -9,6 +9,8 @@
 
 ### Fixed
 
+- Q opens the quit prompt during stage selection, stage cards and the ending. Entering a Q in your initials still works.
+
 - Ctrl+C now exits the terminal game and restores the terminal even when the keyboard reports it as a key press.
 
 - saves work when ~/.local/share is a symlink.

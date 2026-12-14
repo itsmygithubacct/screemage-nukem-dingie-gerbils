@@ -214,6 +214,38 @@ static void test_pause_and_quit_confirm(void)
     CHECK(app.overlay == SG_OVERLAY_PAUSE);
 }
 
+static void test_quit_on_every_screen(void)
+{
+    int screen;
+    for (screen = 0; screen < SG_SCREEN_COUNT; ++screen) {
+        fresh();
+        sg_app_goto(&app, (sg_screen)screen);
+        sg_app_action(&app, SG_ACT_QUIT, true);
+        sg_app_action(&app, SG_ACT_QUIT, false);
+        CHECK(app.overlay == SG_OVERLAY_CONFIRM_QUIT);
+        CHECK(app.confirm_row == 1);
+        CHECK(!sg_app_should_quit(&app));
+        ticks(240);
+        CHECK(app.overlay == SG_OVERLAY_CONFIRM_QUIT);
+        press(SG_ACT_QUIT);
+        CHECK(sg_app_should_quit(&app));
+    }
+}
+
+static void test_q_is_still_an_initial(void)
+{
+    sg_input_router r;
+    fresh();
+    sg_app_goto(&app, SG_SCREEN_INITIALS);
+    sg_input_router_init(&r, false, false);
+    sg_input_key(&r, &app, 'q', 'q', SG_KEY_PRESS);
+    sg_input_key(&r, &app, 'q', 0, SG_KEY_RELEASE);
+    CHECK(app.initials[0] == 'Q');
+    CHECK(app.overlay == SG_OVERLAY_NONE);
+    CHECK(!sg_app_should_quit(&app));
+    sg_input_router_close(&r);
+}
+
 static void test_options_change_and_save(void)
 {
     uint8_t before;
@@ -365,6 +397,8 @@ int main(void)
     RUN(test_boot_to_title_to_game);
     RUN(test_join_and_unique_heroes);
     RUN(test_pause_and_quit_confirm);
+    RUN(test_quit_on_every_screen);
+    RUN(test_q_is_still_an_initial);
     RUN(test_options_change_and_save);
     RUN(test_initials_entry);
     RUN(test_attract_cycle);
