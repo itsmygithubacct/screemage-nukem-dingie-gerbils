@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-14
 
 ### Added
 
@@ -9,15 +9,16 @@
 
 ### Fixed
 
+- When Wayland leaves the window size to the game, the first window fits
+  the logical display, including on scaled and rotated screens.
+- A normal exit no longer sends redundant graphics resets to Kitty.
+  Interrupted frames still receive a recovery sequence.
 - Connecting a controller leaves both players idle. Unplugging it releases that player's actions while preserving keys held on the keyboard.
 - Q opens the quit prompt during stage selection, stage cards and the ending. Entering a Q in your initials still works.
-
 - Ctrl+C now exits the terminal game and restores the terminal even when the keyboard reports it as a key press.
-
-- saves work when ~/.local/share is a symlink.
-- Starting in a terminal that is still opening its tab no longer fails:
-  the graphics probe waits three seconds and runs once more when the
-  reply comes late, so `kilix games play` reaches the title screen.
+- Progress now saves when `~/.local/share` is a symbolic link.
+- The graphics probe waits three seconds and retries once when a new
+  terminal tab is slow to respond.
 
 ## 1.0.0 - 2026-12-02
 
