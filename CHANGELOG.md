@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 - 2026-12-15
+
+### Changed
+
+- Ctrl+C leaves the game running without triggering a move. Press Esc to
+  pause and return to the action, or press Q twice to quit.
+
 ## 1.1.0 - 2026-12-14
 
 ### Added

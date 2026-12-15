@@ -33,17 +33,15 @@ static void term_event(kilix_game_host *host, void *user, const kittyin_event *e
 {
     term_state *t = user;
     sg_app *app = &t->session->app;
+    (void)host;
     if (e->kind == KITTYIN_EVENT_KEY) {
         const kittykb_event *k = &e->data.key;
-        /* In raw mode Ctrl+C arrives as input, either ETX or a Kitty chord. */
-        if (k->action == KITTYKB_ACTION_PRESS &&
+        /* Ignore Ctrl+C without dropping another player's held controls. */
+        if (k->action != KITTYKB_ACTION_RELEASE &&
             (k->key == 3u ||
              ((k->modifiers & KITTYKB_MOD_CTRL) &&
-              (kittykb_event_matches_key(k, 'c') || kittykb_event_matches_key(k, 'C'))))) {
-            sg_input_release_all(&t->router, app);
-            kilix_game_host_request_stop(host);
+              (kittykb_event_matches_key(k, 'c') || kittykb_event_matches_key(k, 'C')))))
             return;
-        }
         sg_key_phase phase = k->action == KITTYKB_ACTION_RELEASE ? SG_KEY_RELEASE
                            : k->action == KITTYKB_ACTION_REPEAT ? SG_KEY_REPEAT : SG_KEY_PRESS;
         uint32_t text = k->text_length ? k->text[0] : 0u;

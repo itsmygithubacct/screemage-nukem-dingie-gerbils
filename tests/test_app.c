@@ -196,18 +196,25 @@ static void test_join_and_unique_heroes(void)
 
 static void test_pause_and_quit_confirm(void)
 {
+    sg_input_router r;
     fresh();
+    sg_input_router_init(&r, false, false);
     sg_app_start(&app, SG_MODE_STORY, 1, 0, 1, 0);
     CHECK(app.screen == SG_SCREEN_GAME);
-    press(SG_ACT_PAUSE);
+    sg_input_key(&r, &app, KITTYKB_KEY_ESCAPE, 0, SG_KEY_PRESS);
     CHECK(app.overlay == SG_OVERLAY_PAUSE);
+    sg_input_key(&r, &app, KITTYKB_KEY_ESCAPE, 0, SG_KEY_REPEAT);
+    sg_input_key(&r, &app, KITTYKB_KEY_ESCAPE, 0, SG_KEY_RELEASE);
+    CHECK(app.overlay == SG_OVERLAY_PAUSE && !sg_app_should_quit(&app));
     {
         uint64_t tick = app.game.tick;
         ticks(30);
         CHECK(app.game.tick == tick);   /* frozen */
     }
-    press(SG_ACT_PAUSE);
-    CHECK(app.overlay == SG_OVERLAY_NONE);
+    sg_input_key(&r, &app, KITTYKB_KEY_ESCAPE, 0, SG_KEY_PRESS);
+    sg_input_key(&r, &app, KITTYKB_KEY_ESCAPE, 0, SG_KEY_RELEASE);
+    CHECK(app.overlay == SG_OVERLAY_NONE && !sg_app_should_quit(&app));
+    sg_input_router_close(&r);
     press(SG_ACT_QUIT);
     CHECK(app.overlay == SG_OVERLAY_CONFIRM_QUIT);
     CHECK(!sg_app_should_quit(&app));

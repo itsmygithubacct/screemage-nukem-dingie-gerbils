@@ -47,6 +47,13 @@ def accept_frame(packet, pid, transport):
     return True
 
 
+IGNORED_KEYS = {
+    "Ctrl+C": b"\x1b[99;5:1u\x1b[99;5:2u\x1b[99;5:3u",
+    "ETX": b"\x03",
+    "base-layout Ctrl+C": b"\x1b[1089::99;5:1u\x1b[1089::99;5:3u",
+}
+
+
 def exercise(binary, transport, action, home):
     master, slave = pty.openpty()
     try:
@@ -76,16 +83,15 @@ def exercise(binary, transport, action, home):
                             continue
                         frames += 1
                         if frames == 1:
-                            # An unmodified c and a Ctrl+C release must leave the game running.
-                            os.write(master, b"c\x1b[99;5:3u")
-                        if frames == 4 and action == "Q":
+                            # Keep drawing until we explicitly request and confirm a quit.
+                            os.write(master, b"c\x1b[99;5:3u" + IGNORED_KEYS.get(action, b"") * 2)
+                        if frames == 4 and not action.startswith("SIG"):
                             os.write(master, b"q")
                         if frames == 7:
                             if action.startswith("SIG"):
                                 game.send_signal(getattr(signal, action))
                             else:
-                                os.write(master, {"Q": b"q", "Ctrl+C": b"\x1b[99;5u",
-                                                  "ETX": b"\x03"}[action])
+                                os.write(master, b"q")
                             sent = True
             finally:
                 if game.poll() is None:
@@ -116,7 +122,7 @@ def exercise(binary, transport, action, home):
 
 if __name__ == "__main__":
     for transport in ("inline", "shm"):
-        for action in ("Q", "Ctrl+C", "ETX", "SIGINT", "SIGTERM"):
+        for action in ("Q", *IGNORED_KEYS, "SIGINT", "SIGTERM"):
             with tempfile.TemporaryDirectory() as directory:
                 home = Path(directory)
                 (home / "data").mkdir(mode=0o700)

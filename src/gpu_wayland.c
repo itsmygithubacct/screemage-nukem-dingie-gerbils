@@ -188,6 +188,9 @@ static void kb_key(void *data, struct wl_keyboard *k, uint32_t serial, uint32_t 
     code = translate_keysym(sym);
     text = xkb_state_key_get_utf32(g->xkb_state, key + 8u);
     if (!code) return;
+    if (state == WL_KEYBOARD_KEY_STATE_PRESSED && code == 'c' &&
+        xkb_state_mod_name_is_active(g->xkb_state, XKB_MOD_NAME_CTRL, XKB_STATE_MODS_EFFECTIVE) > 0)
+        return;
     sg_input_key(&g->router, &g->session->app, code, text,
                  state == WL_KEYBOARD_KEY_STATE_PRESSED ? SG_KEY_PRESS : SG_KEY_RELEASE);
 }
